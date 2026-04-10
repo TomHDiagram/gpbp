@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DIA Good Prompt Bad Prompt</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+body {
+  background-color: #FAFAFA;
+  color: #1A1A1A;
+  font-family: 'Space Grotesk', sans-serif;
+  min-height: 100vh;
+  padding: 2rem;
+}
+.neo-border { border: 3px solid #1A1A1A; }
+.neo-shadow { box-shadow: 4px 4px 0px 0px #1A1A1A; }
+.neo-btn {
+  border: 3px solid #1A1A1A;
+  box-shadow: 4px 4px 0px 0px #1A1A1A;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  background: white;
+  padding: 10px 24px;
+  font-size: 15px;
+}
+.neo-btn:hover { box-shadow: 2px 2px 0px 0px #1A1A1A; transform: translate(2px, 2px); }
+.neo-btn:active { box-shadow: 0px 0px 0px 0px #1A1A1A; transform: translate(4px, 4px); }
+.neo-btn:disabled { opacity: 0.4; cursor: default; transform: none !important; box-shadow: 4px 4px 0px 0px #1A1A1A !important; }
+textarea {
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  resize: none;
+  outline: none;
+  border: none;
+  background: transparent;
+  width: 100%;
+  color: #1A1A1A;
+  line-height: 1.6;
+}
+textarea::placeholder { color: #9CA3AF; }
+.fade-in { animation: fadeIn 0.35s ease forwards; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.slide-in { animation: slideIn 0.3s ease forwards; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
+.spinner {
+  display: inline-block;
+  width: 20px; height: 20px;
+  border: 3px solid #1A1A1A;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1.5px solid rgba(26,26,26,0.2);
+  font-family: 'Space Mono', monospace;
+  font-size: 13px;
+}
+.breakdown-row:last-child { border-bottom: none; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #FAFAFA; }
+::-webkit-scrollbar-thumb { background: #1A1A1A; }
+</style>
+</head>
+<body>
+
+<div style="max-width:1200px; margin:0 auto;">
+
+  <!-- Header -->
+  <header style="margin-bottom:3rem;">
+    <h1 style="font-size:28px; font-weight:700; letter-spacing:-0.5px;">
+      DIA Good Prompt <span style="color:#E05C3A;">Bad Prompt</span>
+    </h1>
+  </header>
+
+  <!-- Scenario + Input -->
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:2rem; align-items:start; margin-bottom:2rem;">
+
+    <!-- Scenario -->
+    <div class="neo-border neo-shadow" style="background:#E0FFFF; padding:2rem;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem;">
+        <h2 style="font-size:20px; font-weight:700;" id="scenario-heading">Scenario 1:</h2>
+        <span style="border:2px solid #1A1A1A; padding:2px 10px; font-size:11px; font-weight:700; font-family:'Space Mono',monospace;" id="scenario-tag">1 of 3</span>
+      </div>
+      <p style="font-size:16px; line-height:1.7;" id="scenario-text">
+        You have been given DIA's 2024/2025 Internal Affairs Annual Report. You need to create a summary for the web page where people can download the full report.
+      </p>
+    </div>
+
+    <!-- Input -->
+    <div>
+      <h2 style="font-size:18px; font-weight:700; margin-bottom:12px;">Your prompt:</h2>
+      <div class="neo-border neo-shadow" style="background:white; padding:1rem; display:flex; flex-direction:column; height:240px; position:relative;">
+        <textarea id="prompt-input" style="flex:1; padding:0.5rem;" placeholder="Type your prompt here..."></textarea>
+        <div style="display:flex; justify-content:flex-end; padding-top:8px; border-top:2px solid #1A1A1A;">
+          <button class="neo-btn" id="analyse-btn" onclick="analysePrompt()" style="font-size:14px; padding:8px 20px;">
+            Analyse prompt
+          </button>
+        </div>
+      </div>
+      <p style="font-size:11px; color:#9CA3AF; margin-top:6px; font-family:'Space Mono',monospace;">Cmd/Ctrl + Enter to submit</p>
+    </div>
+  </div>
+
+  <!-- Feedback row -->
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:2rem; margin-bottom:3rem;">
+    <div></div>
+
+    <!-- Loading -->
+    <div id="loading-area" style="display:none;">
+      <h2 style="font-size:18px; font-weight:700; margin-bottom:12px;">Score:</h2>
+      <div class="neo-border neo-shadow" style="background:white; padding:2rem; display:flex; align-items:center; gap:16px;">
+        <div class="spinner"></div>
+        <span style="font-family:'Space Mono',monospace; font-size:14px;">Analysing your prompt...</span>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div id="feedback-area" style="display:none;">
+      <h2 style="font-size:18px; font-weight:700; margin-bottom:12px;">Score:</h2>
+      <div class="neo-border neo-shadow fade-in" id="score-panel" style="padding:2rem;">
+
+        <div style="display:flex; gap:2rem; justify-content:space-between; flex-wrap:wrap;">
+
+          <!-- Left -->
+          <div style="flex:1; min-width:180px;">
+            <div id="score-number" style="font-size:56px; font-weight:700; line-height:1; margin-bottom:4px;"></div>
+            <div id="score-label-text" style="font-size:16px; font-weight:600; margin-bottom:1.5rem; opacity:0.8;"></div>
+            <div id="suggestions-block">
+              <h3 style="font-weight:700; margin-bottom:10px; font-size:15px;">Suggestions for improvement:</h3>
+              <ul id="suggestions-list" style="font-size:14px; line-height:1.7; padding-left:0; list-style:none;"></ul>
+            </div>
+          </div>
+
+          <!-- Right: breakdown -->
+          <div class="neo-border" style="background:rgba(255,255,255,0.45); padding:1.25rem; width:210px; flex-shrink:0;">
+            <h3 style="font-weight:700; margin-bottom:10px; font-size:14px;">Score breakdown:</h3>
+            <div id="breakdown-list"></div>
+          </div>
+        </div>
+
+        <!-- Buttons -->
+        <div style="margin-top:1.5rem; display:flex; gap:12px; flex-wrap:wrap;">
+          <button class="neo-btn" onclick="tryAgain()">Try again</button>
+          <button class="neo-btn" id="next-btn" onclick="nextScenario()">Next scenario →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Divider -->
+  <hr style="border:none; border-top:2px solid rgba(26,26,26,0.12); margin:0 0 3rem;">
+
+  <!-- History -->
+  <section>
+    <h2 style="font-size:22px; font-weight:700; margin-bottom:1.5rem;">Previous scenarios</h2>
+    <div id="history-list" style="display:flex; flex-direction:column; gap:1rem;">
+      <p id="history-empty" style="font-family:'Space Mono',monospace; font-size:13px; color:#9CA3AF;">No scenarios completed yet. Submit your first prompt above!</p>
+    </div>
+  </section>
+
+  <footer style="margin-top:4rem; padding-top:1.5rem; border-top:2px solid #1A1A1A; font-size:13px; font-weight:700;">
+    <div>Tom Hovey &copy; 2026</div>
+  </footer>
+</div>
+
+<script>
+const scenarios = [
+  { id:1, heading:"Scenario 1:", text:"You have been given DIA's 2024/2025 Internal Affairs Annual Report. You need to create a summary for the web page where people can download the full report." },
+  { id:2, heading:"Scenario 2:", text:"You have been given a spreadsheet of information about where several Government agencies are at with their digital transformation plans that you need to turn into talking points for the Minister." },
+  { id:3, heading:"Scenario 3:", text:"The rules around citizenship in New Zealand are changing. You need to create an FAQ to help people understand the changes. You have been given the documents about the changes and a list of questions that have already been asked by the public and relevant stakeholders." }
+];
+
+let currentIndex = 0;
+
+const SYSTEM_PROMPT = `You are an expert at evaluating AI prompts for beginners learning to use generative AI tools.
+You will score a prompt against a 10-point rubric and return ONLY a JSON object with no preamble or markdown.
+
+The rubric:
+- mindset (0-1): collaborative language ("can you help me", "could you") vs pure commands ("write", "summarise")
+- role_implicit (0-1): is a role inferable?
+- role_explicit (0-1): is the role stated explicitly and well-chosen?
+- goal_task (0-1): is the immediate task clear?
+- goal_purpose (0-1): is the deeper purpose clear?
+- context_material (0-1): does it reference the source material?
+- context_audience (0-1): does it identify the audience?
+- constraints_scope (0-1): at least one constraint on content, scope, or length?
+- constraints_avoid (0-1): does it say what to avoid?
+- output_format (0-1): does it specify format, structure, length, or tone?
+
+Return ONLY:
+{
+  "scores": { "mindset":0,"role_implicit":0,"role_explicit":0,"goal_task":0,"goal_purpose":0,"context_material":0,"context_audience":0,"constraints_scope":0,"constraints_avoid":0,"output_format":0 },
+  "total": 0,
+  "improvements": ["actionable suggestion for each 0-scored item, max 3"]
+}`;
+
+function scoreBg(t) {
+  if (t >= 7) return '#C2E897';
+  if (t >= 4) return '#FAD596';
+  return '#FFC4B4';
+}
+
+function scoreLabel(t) {
+  if (t >= 9) return "Excellent prompt!";
+  if (t >= 7) return "Good start!";
+  if (t >= 5) return "Developing — keep going";
+  if (t >= 3) return "Needs more work";
+  return "Oh dear...";
+}
+
+async function analysePrompt() {
+  const promptText = document.getElementById('prompt-input').value.trim();
+  if (!promptText) return;
+
+  const scenario = scenarios[currentIndex];
+  document.getElementById('feedback-area').style.display = 'none';
+  document.getElementById('loading-area').style.display = 'block';
+  document.getElementById('analyse-btn').disabled = true;
+
+  try {
+    const resp = await fetch("/api/score", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        scenario: scenario.text,
+        promptText: promptText
+      })
+    });
+    const result = await resp.json();
+    showResult(result, scenario, promptText);
+  } catch(e) {
+    document.getElementById('loading-area').style.display = 'none';
+    document.getElementById('analyse-btn').disabled = false;
+    alert("Something went wrong. Please try again.");
+  }
+}
+
+const GROUPS = [
+  { label:'Mindset', keys:['mindset'], max:1 },
+  { label:'Role', keys:['role_implicit','role_explicit'], max:2 },
+  { label:'Goal', keys:['goal_task','goal_purpose'], max:2 },
+  { label:'Context', keys:['context_material','context_audience'], max:2 },
+  { label:'Constraints', keys:['constraints_scope','constraints_avoid'], max:2 },
+  { label:'Format', keys:['output_format'], max:1 }
+];
+
+function showResult(result, scenario, promptText) {
+  document.getElementById('loading-area').style.display = 'none';
+
+  const total = result.total;
+  const bg = scoreBg(total);
+  const label = scoreLabel(total);
+
+  document.getElementById('score-panel').style.background = bg;
+  document.getElementById('score-number').textContent = `${total}/10`;
+  document.getElementById('score-label-text').textContent = label;
+
+  const sb = document.getElementById('suggestions-block');
+  const sl = document.getElementById('suggestions-list');
+  if (result.improvements && result.improvements.length > 0) {
+    sb.style.display = 'block';
+    sl.innerHTML = result.improvements.map(s => {
+      const colon = s.indexOf(':');
+      if (colon > 0 && colon < 20) {
+        return `<li style="margin-bottom:8px;"><strong>${s.substring(0,colon)}:</strong>${s.substring(colon+1)}</li>`;
+      }
+      return `<li style="margin-bottom:8px;">${s}</li>`;
+    }).join('');
+  } else {
+    sb.style.display = 'none';
+  }
+
+  document.getElementById('breakdown-list').innerHTML = GROUPS.map(g => {
+    const got = g.keys.reduce((sum,k) => sum+(result.scores[k]||0), 0);
+    return `<div class="breakdown-row"><span>${g.label}</span><span style="font-weight:700;">${got}/${g.max}</span></div>`;
+  }).join('');
+
+  const nextBtn = document.getElementById('next-btn');
+  if (currentIndex >= scenarios.length - 1) {
+    nextBtn.textContent = 'All done! 🎉';
+    nextBtn.disabled = true;
+  } else {
+    nextBtn.textContent = 'Next scenario →';
+    nextBtn.disabled = false;
+  }
+
+  document.getElementById('feedback-area').style.display = 'block';
+  document.getElementById('analyse-btn').disabled = false;
+
+  addHistory(scenario, promptText, total, label, bg);
+}
+
+function addHistory(scenario, promptText, total, label, bg) {
+  const empty = document.getElementById('history-empty');
+  if (empty) empty.remove();
+
+  const card = document.createElement('div');
+  card.className = 'neo-border neo-shadow slide-in';
+  card.style.cssText = 'background:white; display:flex; overflow:hidden; flex-wrap:wrap;';
+  const truncPrompt = promptText.length > 130 ? promptText.substring(0,130)+'...' : promptText;
+  const truncScenario = scenario.text.length > 100 ? scenario.text.substring(0,100)+'...' : scenario.text;
+  card.innerHTML = `
+    <div style="background:#E0FFFF; padding:1.25rem 1.5rem; flex:0 0 280px; border-right:3px solid #1A1A1A;">
+      <div style="font-weight:700; margin-bottom:6px;">${scenario.heading}</div>
+      <p style="font-size:13px; line-height:1.5; color:#444;">${truncScenario}</p>
+    </div>
+    <div style="padding:1.25rem 1.5rem; flex:1; min-width:180px; border-right:3px solid #1A1A1A;">
+      <div style="font-weight:700; margin-bottom:6px;">Your prompt:</div>
+      <p style="font-family:'Space Mono',monospace; font-size:12px; line-height:1.6; color:#555;">${truncPrompt}</p>
+    </div>
+    <div style="background:${bg}; padding:1.25rem 1.5rem; flex:0 0 140px; display:flex; flex-direction:column; justify-content:center;">
+      <div style="font-size:11px; font-weight:700; margin-bottom:4px; opacity:0.7;">Score:</div>
+      <div style="font-size:40px; font-weight:700; line-height:1;">${total}/10</div>
+      <div style="font-size:11px; font-weight:600; margin-top:4px;">${label}</div>
+    </div>`;
+  document.getElementById('history-list').prepend(card);
+}
+
+function tryAgain() {
+  document.getElementById('prompt-input').value = '';
+  document.getElementById('feedback-area').style.display = 'none';
+  document.getElementById('prompt-input').focus();
+}
+
+function nextScenario() {
+  if (currentIndex >= scenarios.length - 1) return;
+  currentIndex++;
+  const s = scenarios[currentIndex];
+  document.getElementById('scenario-heading').textContent = s.heading;
+  document.getElementById('scenario-text').textContent = s.text;
+  document.getElementById('scenario-tag').textContent = `${currentIndex+1} of ${scenarios.length}`;
+  tryAgain();
+}
+
+document.getElementById('prompt-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) analysePrompt();
+});
+</script>
+</body>
+</html>
